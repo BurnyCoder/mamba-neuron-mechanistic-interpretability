@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Architecture figure (docs/images/architecture.png, 1600 x 900), rendered by src/mamba_neurons/visuals.py.
+     {{...}} placeholders are filled from results/ by mamba_neurons.readme.values; edit here, then run --phases readme. -->
+<html lang="en"><head><meta charset="utf-8"><base href="{{base_href}}">
+<link rel="stylesheet" href="docs/templates/visuals.css">
+<style>
+  body { width: 1600px; height: 900px; padding: 34px 36px; font-size: 17px; }
+  h1 { font-size: 34px; margin-bottom: 2px; }
+  .sub { font-size: 18px; color: var(--muted); margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: 960px 1fr; gap: 34px; }
+  h2 { font-size: 21px; margin: 0 0 10px 0; }
+  .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .ops .card { padding: 9px 12px; font-size: 15.5px; }
+  .op-record { border-left: 5px solid var(--ink); }
+  .pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .pipe .card { font-size: 15px; padding: 10px 11px; position: relative; }
+  .pipe .card b { display: block; font-size: 16px; }
+  .pipe .card:not(:last-child)::after { content: "→"; position: absolute; right: -9px; top: 32%; color: var(--muted); font-weight: 700; }
+  table.roles { font-size: 15.5px; }
+  .measures { font-size: 15.5px; margin-top: 14px; }
+</style></head>
+<body>
+<h1>Where the neurons are and what we do to them</h1>
+<div class="sub">Mamba-1.4B: {{n_layers}} layers × {{d_inner}} = <b>{{n_neurons}} neurons</b>.
+  Neuron (ℓ, i) is aᵢ, the gated SSM output that feeds <code>mixer.out_proj</code>, the analogue of a SwiGLU MLP neuron.</div>
+<div class="grid">
+  <div>
+    {{block_svg}}
+    <h2 style="margin-top:18px">Pipeline</h2>
+    <div class="pipe">
+      <div class="card"><b>1 · Record</b>moments and top-{{top_k}} firings on {{tok_disc_m}} + {{tok_held_m}} Pile tokens</div>
+      <div class="card"><b>2 · Write side</b>project wᵢ onto the vocabulary</div>
+      <div class="card"><b>3 · Select</b>formula candidates + random audit sample</div>
+      <div class="card"><b>4 · Label</b>local LLM explains, then predicts held-out firings</div>
+      <div class="card"><b>5 · Steer</b>clamp vs baselines and controls, LLM judge + word count</div>
+      <div class="card"><b>6 · Mechanism</b>zero-ablate, patch, truncate context</div>
+    </div>
+  </div>
+  <div>
+    <h2>Operations at the neuron site</h2>
+    <div class="ops">
+      <div class="card op-record"><h3>record · atlas</h3>kurtosis, skew, top firings of every neuron; {{n_dirs}} random directions as reference</div>
+      <div class="card blue"><h3>clamp / add · steering</h3>set aᵢ to c × pole max at every token, or add that value; c = {{low_levels}} (post hoc), {{screen_levels}} (pre-registered)</div>
+      <div class="card orange"><h3>zero · H3 necessity</h3>aᵢ = 0; drop in log p(next token) at top firings vs {{h3_null_n}} random neurons</div>
+      <div class="card green"><h3>patch · mechanism</h3>insert a typical firing value; split gate vs SSM factor; keep only the last k tokens</div>
+    </div>
+    <h2>Evaluation design for steering</h2>
+    <table class="roles">
+      <tr><td><span class="tag method">method</span></td><td><b>Neuron clamp</b>: aᵢ ← c × pole max at every position</td></tr>
+      <tr><td><span class="tag ablation">ablation</span></td><td><b>Add</b> the same value instead of clamping; <b>dose</b> c from {{low_dose}} to {{max_dose}}</td></tr>
+      <tr><td><span class="tag baseline">baseline</span></td><td><b>DiffMean</b> direction (mean state at firings − at random positions) at the same residual norm</td></tr>
+      <tr><td><span class="tag baseline">baseline</span></td><td><b>Prompting</b>: the concept as a prefix, "&lt;concept&gt;:"</td></tr>
+      <tr><td><span class="tag control">control</span></td><td><b>Unsteered</b> model, same prompts and seeds</td></tr>
+      <tr><td><span class="tag control">control</span></td><td><b>{{null_n}} random same-layer neurons</b> at the same relative dose (empirical p ≥ {{null_p}})</td></tr>
+      <tr><td><span class="tag control">control</span></td><td><b>{{n_dirs}} random directions</b> in the same space (labelling audit, H1)</td></tr>
+    </table>
+    <div class="measures"><b>Measures.</b> Local LLM judge (Qwen3.5-9B): concept and fluency 0–2, harmonic mean (HM, primary);
+      judge-free count of the target word; continuation NLL; distinct-2.
+      <b>Statistics.</b> Empirical p against the null, Holm correction, 95% prompt-cluster bootstrap CIs; all tests pre-registered
+      except those marked post hoc.</div>
+  </div>
+</div>
+</body></html>

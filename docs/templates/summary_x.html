@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- One-image summary of the study for an X/Twitter post (docs/images/summary_x.png, 1600 x 900 = 16:9), rendered by
+     src/mamba_neurons/visuals.py. {{...}} placeholders are filled from results/ by mamba_neurons.readme.values. -->
+<html lang="en"><head><meta charset="utf-8"><base href="{{base_href}}">
+<link rel="stylesheet" href="docs/templates/visuals.css">
+<style>
+  body { width: 1600px; height: 900px; padding: 30px 38px; font-size: 18px; display: flex; flex-direction: column; }
+  h1 { font-size: 38px; line-height: 1.12; }
+  .sub { font-size: 19px; color: var(--muted); margin: 6px 0 18px 0; }
+  .grid { display: grid; grid-template-columns: 390px 520px 1fr; gap: 28px; flex: 1; }
+  h2 { font-size: 22px; margin-bottom: 10px; }
+  ol.steps { list-style: none; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding-left: 40px; margin-bottom: 12px; font-size: 17px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+                        background: var(--blue); color: #fff; font-weight: 700; text-align: center; line-height: 28px; font-size: 16px; }
+  .neuron { font-size: 16px; margin-top: 8px; }
+  .fig-cap { font-size: 15px; color: var(--muted); margin-top: 6px; }
+  .col3 .card { margin-bottom: 12px; font-size: 17px; }
+  .col3 .card h2 { font-size: 21px; margin-bottom: 8px; }
+  .col3 li { margin-bottom: 7px; }
+  .foot { display: flex; justify-content: space-between; font-size: 16px; color: var(--muted); border-top: 1px solid var(--line);
+          padding-top: 10px; margin-top: 8px; }
+</style></head>
+<body>
+<h1>Are the neurons of a Mamba language model interpretable and steerable?</h1>
+<div class="sub">All {{n_neurons}} neurons of Mamba-1.4B, a state-space (non-transformer) LM · pre-registered tests · local 9B LLM as labeller and judge · no training</div>
+<div class="grid">
+  <div>
+    <h2>What we did</h2>
+    <ol class="steps">
+      <li><b>Record</b> every neuron on {{tok_disc_m}} + {{tok_held_m}} Pile tokens: how sparse it is, where it fires.</li>
+      <li><b>Read its write side</b>: which next tokens it promotes.</li>
+      <li><b>Label</b> it with a local LLM and test the label on held-out text, against {{n_dirs}} random directions.</li>
+      <li><b>Turn it up</b> while the model writes, against {{null_n}} random neurons, DiffMean and prompting.</li>
+      <li><b>Switch it off</b>, patch it, cut its context.</li>
+    </ol>
+    <div class="card blue neuron"><b>A Mamba neuron</b> is one of the {{d_inner}} channels of the gated SSM output
+      a = (SSM(x̃) + D ⊙ x̃) ⊙ SiLU(z) that feeds <code>out_proj</code> in each of the {{n_layers}} layers.</div>
+    <div class="card neuron"><b>New:</b> in our literature search we found no neuron-level atlas of a Mamba LM and no
+      controlled single-neuron steering study.</div>
+  </div>
+  <div>
+    <h2>Turning one neuron up writes its word</h2>
+    <img class="fig" src="results/mamba-1.4b-hf/figures/word_counts_h2b.png" alt="">
+    <div class="fig-cap">Occurrences of the neuron's word per 40 tokens (H2b; 95% prompt-cluster bootstrap CIs; post hoc,
+      no LLM judge). <span class="blue">Blue</span>: neuron clamp. <span class="gray">Gray</span>: {{null_n}} random same-layer
+      neurons, same dose. DiffMean (untuned) writes "from" and "as" more often but repeats more and scores a lower judged HM.</div>
+  </div>
+  <div class="col3">
+    <div class="card green">
+      <h2>Works</h2>
+      <ul class="plain">
+        <li class="ok"><b>Sparse detectors.</b> Median kurtosis {{kurt_med}} vs {{kurt_rand_med}} for random directions (Gaussian: 3).</li>
+        <li class="ok"><b>Interpretable neurons exist.</b> {{cand_clean}} of {{cand_n}} formula-selected poles pass held-out detection (mean accuracy {{cand_ba}}).</li>
+        <li class="ok"><b>Steering is neuron-specific.</b> At {{h2b_dose_range}} the pole max, each of {{h2b_n}} neurons beats all {{null_n}} random neurons (Holm p = {{h2b_holm}}): {{wc_clamp_range}} target words per 40 tokens vs ≤ {{wc_null_max}}.</li>
+      </ul>
+    </div>
+    <div class="card orange">
+      <h2>Doesn't</h2>
+      <ul class="plain">
+        <li class="no"><b>Audit can't separate neurons from random directions</b>: {{h1_n_pct}} vs {{h1_d_pct}} clean, p = {{h1_p}} (judge κ = {{kappa_detect}}, below the bar).</li>
+        <li class="no"><b>Pre-registered doses (≥ {{min_screen_dose}} max) wreck fluency</b>: H2 not supported.</li>
+        <li class="no"><b>Low-dose fluency not established</b>: NLL rises {{h2b_nll_range}} nats/token.</li>
+        <li class="no"><b>Switching a neuron off barely matters</b> (≤ {{h3_max_drop}} nats).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<div class="foot"><span><b>Libor “Burny” Burian</b> · Hypercurious Lab</span>
+  <span>github.com/BurnyCoder/mamba-neuron-mechanistic-interpretability · interactive viewer on GitHub Pages</span></div>
+</body></html>
