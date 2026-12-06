@@ -97,17 +97,17 @@ Unit tests verify the hook site. `out_proj(a)` equals the mixer output, and addi
 ## Results in pictures
 ![Neuron viewer: L37 N71 fires on "first" in "for the first time" / "in the first place"; turned up gently it makes the model write "first" with judged fluency near unsteered text](docs/images/viewer.png)
 
-![Dose-response of the three H2b neurons on 10 prompts: the best low dose ({{h2b_doses}}, left of the dotted line) injects the concept with judged fluency near unsteered (a judge that is unreliable on fluent text); at the pre-registered doses (≥ {{min_screen_dose}}) judged fluency drops to {{h2b_flu_high}}](results/mamba-1.4b-hf/figures/dose_response_h2b.png)
+![Dose-response of the three H2b neurons on {{screen_prompts}} prompts: the best low dose ({{h2b_doses}}, left of the dotted line) injects the concept with judged fluency near unsteered (a judge that is unreliable on fluent text); at the pre-registered doses (≥ {{min_screen_dose}}) judged fluency drops to {{h2b_flu_high}}](results/mamba-1.4b-hf/figures/dose_response_h2b.png)
 
-*Dose-response of the H2b neurons on prompt set A (10 prompts per point, no CIs). Doses left of the dotted line are the post-hoc sweep, doses right of it the pre-registered screen.*
+*Dose-response of the H2b neurons on prompt set A ({{screen_prompts}} prompts per point, no CIs). Doses left of the dotted line are the post-hoc sweep, doses right of it the pre-registered screen.*
 
-![Judge-free check for H2b: occurrences of the target word per 40-token continuation for each condition with 95% prompt-cluster-bootstrap CIs; gray dots are the 80 random same-layer neurons at the same dose](results/mamba-1.4b-hf/figures/word_counts_h2b.png)
+![Judge-free check for H2b: occurrences of the target word per 40-token continuation for each condition with 95% prompt-cluster-bootstrap CIs; gray dots are the {{null_n}} random same-layer neurons at the same dose](results/mamba-1.4b-hf/figures/word_counts_h2b.png)
 
 *Judge-free check (post hoc, amendment 9): occurrences of each neuron's word per 40-token continuation, means with 95% prompt-cluster-bootstrap CIs; gray dots are the {{null_n}} random neurons. No LLM judge is involved.*
 
-![H2b conditions: harmonic mean (left, 95% CIs) and concept score (right) per condition; gray dots are 80 random same-layer neurons at the same dose](results/mamba-1.4b-hf/figures/h2b_conditions.png)
+![H2b conditions: harmonic mean (left, 95% CIs) and concept score (right) per condition; gray dots are {{null_n}} random same-layer neurons at the same dose](results/mamba-1.4b-hf/figures/h2b_conditions.png)
 
-![H2 conditions at the pre-registered doses: harmonic mean (left, 95% CIs) and concept score (right); gray dots are 80 random same-layer neurons](results/mamba-1.4b-hf/figures/h2_conditions.png)
+![H2 conditions at the pre-registered doses: harmonic mean (left, 95% CIs) and concept score (right); gray dots are {{null_n}} random same-layer neurons](results/mamba-1.4b-hf/figures/h2_conditions.png)
 
 *H2b (top) and H2 (bottom): harmonic mean of concept and fluency with 95% prompt-cluster-bootstrap CIs (left) and concept score (right) per condition; gray dots are the {{null_n}} random same-layer neurons at the same relative clamp.*
 
@@ -118,9 +118,9 @@ Unit tests verify the hook site. `out_proj(a)` equals the mixer output, and addi
 <details>
 <summary>More figures: dose-response of the H2 neurons, H3 ablation, context-truncation curves, detection accuracy by layer</summary>
 
-![Dose-response of the three H2 neurons over all doses (prompt set A, 10 prompts per point)](results/mamba-1.4b-hf/figures/dose_response.png)
+![Dose-response of the three H2 neurons over all doses (prompt set A, {{screen_prompts}} prompts per point)](results/mamba-1.4b-hf/figures/dose_response.png)
 
-![H3: drop in log p(next token) when each H2 neuron is zero-ablated at its top firings, against 20 random same-layer neurons](results/mamba-1.4b-hf/figures/h3_ablation.png)
+![H3: drop in log p(next token) when each H2 neuron is zero-ablated at its top firings, against {{h3_null_n}} random same-layer neurons](results/mamba-1.4b-hf/figures/h3_ablation.png)
 
 ![Context truncation of the three H2 neurons: activation kept with only the last k tokens, k from 1 to 32 (log scale)](results/mamba-1.4b-hf/figures/context_truncation.png)
 
@@ -168,7 +168,7 @@ The same prompt under every condition: the neuron clamp (**method**), additive s
 - **More concept than every control.** Clamping one of these neurons makes the model use its word or concept far more than unsteered text, more than prompting with the concept, and more than any of {{null_n}} random neurons pushed equally hard. This holds by the LLM judge and by a direct count of the word. On the harmonic mean, {{n_comp_sig}} of {{n_comp}} post-hoc neuron-vs-baseline comparisons remain significant after Holm correction. The exceptions are {{comp_exceptions}}. Neither baseline was tuned, and the prompt is a bare prefix on a base model.
 - **Worse at preserving text quality at strong doses.** At the pre-registered doses the text gets repetitive, so judged fluency falls below unsteered text. At the H2b doses the point estimates meet the pre-registered fluency margins, but a CI-based test passes for only {{h2b_ci_pass}} neuron and NLL rises, so fluency preservation is not established.
 - **DiffMean at the same norm.** At the H2 doses it simply repeats the word (harmonic mean 0). At the H2b doses it does better than prompting, but has a lower harmonic mean than the neuron for all three ({{h2b_dm_vs_clamp}}); for "as" the difference is not significant. It writes "from" and "as" more often than the neuron, with more repetition.
-- **Add vs clamp (ablation).** Adding the same amount instead of clamping gives nearly the same concept scores and word counts in every confirmation, as expected for neurons that sit near 0 outside their firings.
+- **Add vs clamp (ablation).** Adding the same amount instead of clamping gives nearly the same concept scores and word counts in every confirmation; the only visible harmonic-mean difference is a lower value for "set" under add, from its fluency. This is consistent with neurons that sit near 0 outside their firings, where clamping to a value and adding it nearly coincide.
 - **Dose (ablation).** Averaged over all screened poles, {{low_dose}} the maximum already gives most of the concept score reached at {{min_screen_dose}} ({{low_concept}} vs {{screen_concept_2x}}), while judged fluency stays much higher ({{low_flu}} vs {{screen_flu_2x}}).
 - **Neurons vs random directions (H1 control).** A cheap automated audit cannot tell single neurons from random mixtures on the pre-registered clean rate; post hoc, neurons score slightly higher on average.
 
