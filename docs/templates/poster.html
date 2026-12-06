@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- Conference poster (docs/images/poster.png), rendered by src/mamba_neurons/visuals.py. NeurIPS 2026 main-conference
+     format: 140 cm (W) x 90 cm (H) landscape (https://neurips.cc/Conferences/2026/PosterInstructions), laid out at
+     1 CSS px = 1 mm (1400 x 900) and screenshot at 2 device px per CSS px. {{...}} placeholders come from results/. -->
+<html lang="en"><head><meta charset="utf-8"><base href="{{base_href}}">
+<link rel="stylesheet" href="docs/templates/visuals.css">
+<style>
+  body { width: 1400px; height: 900px; padding: 18px 22px; font-size: 10.5px; display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid var(--blue);
+           padding-bottom: 8px; margin-bottom: 12px; }
+  header h1 { font-size: 27px; line-height: 1.1; max-width: 960px; }
+  header .who { text-align: right; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  header .who b { color: var(--ink); font-size: 15px; }
+  .grid { flex: 1; display: grid; gap: 12px 16px; grid-template-columns: 296px 340px 330px 1fr;
+          grid-template-rows: auto 1fr; grid-template-areas: "intro arch arch steer" "intro atlas audit steer"; }
+  .intro { grid-area: intro; } .arch { grid-area: arch; } .atlas { grid-area: atlas; } .audit { grid-area: audit; } .steer { grid-area: steer; }
+  h2 { font-size: 15px; color: var(--blue); margin: 0 0 4px 0; }
+  section > h2:not(:first-child), .sec { margin-top: 9px; }
+  p, li { margin-bottom: 4px; }
+  ul { padding-left: 14px; }
+  .card { padding: 7px 9px; margin-top: 4px; }
+  table.hyp { border-collapse: collapse; width: 100%; font-size: 10px; }
+  table.hyp td, table.hyp th { border-top: 1px solid var(--line); padding: 3px 4px; vertical-align: top; text-align: left; }
+  table.hyp th { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .v-no { color: var(--orange); font-weight: 650; } .v-yes { color: var(--green); font-weight: 650; } .v-mid { color: var(--muted); font-weight: 650; }
+  .cap { font-size: 9.5px; color: var(--muted); margin: 2px 0 4px 0; }
+  .example { border-collapse: collapse; width: 100%; font-size: 9.5px; }
+  .example td { padding: 3px 4px; }
+  .steer img.fig { width: 90%; margin: 0 auto; }
+</style></head>
+<body>
+<header>
+  <h1>Turning up single neurons in Mamba: a pre-registered neuron-level study of a 1.4B state-space language model</h1>
+  <div class="who"><b>Libor “Burny” Burian</b><br>Hypercurious Lab<br>github.com/BurnyCoder/mamba-neuron-mechanistic-interpretability</div>
+</header>
+<div class="grid">
+
+<section class="intro">
+  <h2>Question</h2>
+  <p>Does each neuron of a state-space language model have one main job? Can turning up one neuron steer what the model
+    writes, more than chance and simple baselines?</p>
+  <h2>Why</h2>
+  <p>Goodfire's <i>Neural Networks Are Already Clean</i> argues that most neurons are interpretable, but the evidence
+    comes from transformers. Mamba replaces attention with an input-dependent recurrence.</p>
+  <h2>What's new</h2>
+  <p>In our literature search: no neuron-level atlas of a Mamba LM and no controlled single-neuron steering study.
+    We provide both, with random-neuron nulls and a judge-free check.</p>
+  <h2>Setup</h2>
+  <ul>
+    <li><b>Model:</b> Mamba-1.4B, all {{n_neurons}} neurons ({{n_layers}} × {{d_inner}}); inference only, no training.</li>
+    <li><b>Data:</b> Pile (pile-10k), {{tok_disc_m}} discovery + {{tok_held_m}} held-out tokens in {{ctx_len}}-token windows.</li>
+    <li><b>Labeller and judge:</b> Qwen3.5-9B via Ollama on one 8 GB laptop GPU. {{n_amendments}} dated
+      pre-registration amendments.</li>
+  </ul>
+  <h2>Pre-registered hypotheses</h2>
+  <table class="hyp">
+    <tr><th></th><th>Test</th><th>Result</th></tr>
+    <tr><td><b>H1</b></td><td>neurons clean (held-out detection BA ≥ 0.8) more often than random directions</td>
+      <td>{{h1_n_pct}} vs {{h1_d_pct}}, p = {{h1_p}}: <span class="v-no">{{h1_verdict}}</span></td></tr>
+    <tr><td><b>H2</b></td><td>clamp at {{h2_dose_range}} pole max beats {{null_n}} random neurons on HM, and fluency ≥ 1</td>
+      <td>HM beats the null for {{h2_n_sig}} of 3 (Holm {{h2_holm}}), fluency fails: <span class="v-no">{{h2_n_supported}} of 3 supported</span></td></tr>
+    <tr><td><b>H2b</b></td><td>same at {{h2b_dose_range}}, fresh prompts, non-inferior fluency</td>
+      <td><span class="v-yes">{{h2b_n_supported}} of {{h2b_n}} supported</span> (point estimates; fluency not established)</td></tr>
+    <tr><td><b>H3</b></td><td>zero-ablation hurts next-token log p more than {{h3_null_n}} random neurons</td>
+      <td><span class="v-mid">{{h3_n_supported}} of 3 uncorrected</span>, Holm {{h3_holm}}; drops ≤ {{h3_max_drop}} nats</td></tr>
+  </table>
+  <h2 class="sec">Limitations</h2>
+  <ul>
+    <li>A 9B judge: detection κ = {{kappa_detect}}, fluency κ = {{kappa_fluency}} (unreliable on fluent text); reference
+      ratings by Claude Code, not humans.</li>
+    <li>One model, one corpus; low doses found post hoc (then confirmed on fresh prompts); untuned baselines.</li>
+  </ul>
+</section>
+
+<section class="arch">
+  <h2>Where the neurons are and what we do to them</h2>
+  {{block_svg}}
+</section>
+
+<section class="atlas">
+  <h2>Atlas: sparse detectors</h2>
+  <p>Median activation kurtosis <b>{{kurt_med}}</b> (90% above {{kurt_p10}}) vs {{kurt_rand_med}} for {{n_dirs}} random directions
+    (Gaussian: 3). {{skew_pos_pct}} positively skewed. Replicates on disjoint documents (Spearman ρ {{rho_range}}).</p>
+  <h2>Clearly interpretable neurons exist</h2>
+  <p>{{cand_clean}} of {{cand_n}} formula-selected poles pass held-out detection (mean BA {{cand_ba}}). Example,
+    <b>{{det_pole}}</b>: “{{det_label}}” Given only this label, the LLM picked {{det_tp}} of {{det_n_top}} true top firings
+    and rejected {{det_tn}} of {{det_n_rand}} random snippets (BA {{det_ba}}).</p>
+  <h2>Mechanism (exploratory)</h2>
+  <ul>
+    <li>With only the last 4 tokens, the {{late_n}} screened poles from layer {{late_first}} on keep {{late_med_range}} of their
+      activation (median by layer bin); the {{early_n}} in layers {{early_layers}} keep {{early_med}}.</li>
+    <li>The gate SiLU(z) was open at all {{gate_firings}} examined firings of the H2 neurons.</li>
+    <li>Necessity is weak: zero-ablation changes log p(next token) by {{h3_range}} nats.</li>
+  </ul>
+</section>
+
+<section class="audit">
+  <h2>Audit (H1): neurons vs random directions</h2>
+  <img class="fig" src="results/mamba-1.4b-hf/figures/h1_clean_rate.png" alt="">
+  <div class="cap">Clean-pole rates with Wilson 95% CIs (left); held-out detection balanced accuracy (right).</div>
+  <ul>
+    <li>{{h1_n_clean}}/{{h1_n_poles}} neuron poles vs {{h1_d_clean}}/{{h1_d_poles}} direction poles clean:
+      Δ {{h1_diff_pts}} pts {{h1_diff_ci}}, Fisher p = {{h1_p}}.</li>
+    <li>Post hoc, mean BA is slightly higher for neurons: {{h1_ba_diff}} {{h1_ba_ci}}.</li>
+    <li>The instrument is weak (κ {{kappa_detect}} {{kappa_detect_ci}}), so this null says little about whether neurons are clean.</li>
+  </ul>
+  <h2 class="sec">Dose: from fluent to "as as as"</h2>
+  <p>At ≥ {{min_screen_dose}} the pole max, judged fluency of the three H2b neurons falls to {{h2b_flu_high}}. Averaged over
+    {{screen_poles}} screened poles at {{low_dose}}, concept rises {{unst_concept}} → {{low_concept}} with judged fluency
+    {{low_flu}} (unsteered {{unst_flu}}).</p>
+</section>
+
+<section class="steer">
+  <h2>Steering: turning one neuron up writes its word</h2>
+  <img class="fig" src="results/mamba-1.4b-hf/figures/word_counts_h2b.png" alt="">
+  <div class="cap">H2b, judge-free (post hoc): occurrences of the neuron's word per 40 tokens, 95% prompt-cluster bootstrap
+    CIs. Blue: clamp; gray: {{null_n}} random same-layer neurons at the same dose.</div>
+  <ul>
+    <li>Each of {{h2b_n}} neurons beats all {{null_n}} random neurons on the judged concept–fluency HM (Holm p = {{h2b_holm}});
+      word count {{wc_clamp_range}} vs ≤ {{wc_null_max}}.</li>
+    <li>NLL rises {{h2b_nll_range}} nats/token, so fluency preservation is not established.</li>
+    <li>DiffMean (untuned) writes "from" and "as" more often, but repeats more and has a lower HM.</li>
+  </ul>
+  <h2 class="sec">Same prompt, method vs controls</h2>
+  <div class="cap">{{ex_pole}} ("{{ex_word}}"), prompt 0 of the fresh set C, seed 0: fixed by rule, not picked. Add, DiffMean and prompting rows are in the README.</div>
+  <table class="example">
+    <tr><td>prompt</td><td>{{ex_prompt}}</td></tr>
+    <tr><td>unsteered</td><td>{{ex_unsteered}}</td></tr>
+    <tr><td class="blue">clamp {{ex_dose}}</td><td>{{ex_clamp}}</td></tr>
+    <tr><td class="gray">random N{{ex_random_neuron}}</td><td>{{ex_random}}</td></tr>
+  </table>
+</section>
+
+</div>
+</body></html>

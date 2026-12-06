@@ -1,0 +1,89 @@
+<svg class="block" viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <!-- One Mamba block as implemented in HF transformers MambaMixer (slow path):
+       https://github.com/huggingface/transformers/blob/main/src/transformers/models/mamba/modeling_mamba.py
+       Order: RMSNorm -> in_proj -> (x, z); x -> causal conv1d -> SiLU -> selective scan (+ D skip); y * SiLU(z) = a -> out_proj.
+       Shared by architecture.html and poster.html (inlined by visuals.py after placeholder substitution). -->
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2a78d6"/>
+    </marker>
+    <style>
+      .box { fill: #f4f3f0; stroke: #9a9893; stroke-width: 1.5; }
+      .wire { fill: none; stroke: #52514e; stroke-width: 2; }
+      .t { font-size: 17px; fill: #0b0b0b; text-anchor: middle; dominant-baseline: middle; }
+      .s { font-size: 13px; fill: #52514e; text-anchor: middle; dominant-baseline: middle; }
+      .l { font-size: 15px; fill: #52514e; font-style: italic; }
+      .op { font-size: 13px; fill: #fff; text-anchor: middle; dominant-baseline: middle; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- residual stream -->
+  <line class="wire" x1="10" y1="40" x2="985" y2="40" marker-end="url(#arr)" style="stroke-width:3"/>
+  <text x="14" y="22" style="font-size:15px;fill:#52514e">residual stream h (d_model = {{d_model}})</text>
+  <text x="972" y="22" class="l" text-anchor="end">h′ = h + out_proj(a)</text>
+
+  <!-- block frame -->
+  <rect x="6" y="62" width="988" height="372" rx="14" fill="none" stroke="#9a9893" stroke-dasharray="6 5"/>
+  <text x="20" y="420" style="font-size:15px;fill:#52514e">Mamba block, repeated × {{n_layers}} layers</text>
+
+  <!-- RMSNorm and in_proj -->
+  <path class="wire" d="M80,40 V84" marker-end="url(#arr)"/>
+  <rect class="box" x="20" y="86" width="120" height="40" rx="6"/><text class="t" x="80" y="106">RMSNorm</text>
+  <path class="wire" d="M80,126 V156" marker-end="url(#arr)"/>
+  <rect class="box" x="20" y="158" width="120" height="216" rx="6"/>
+  <text class="t" x="80" y="190">in_proj</text>
+  <text class="s" x="80" y="214">{{d_model}} →</text><text class="s" x="80" y="232">2 × {{d_inner}}</text>
+
+  <!-- z branch -->
+  <path class="wire" d="M140,215 H196" marker-end="url(#arr)"/><text class="l" x="160" y="206">z</text>
+  <rect class="box" x="198" y="195" width="80" height="40" rx="6"/><text class="t" x="238" y="215">SiLU</text>
+  <path class="wire" d="M278,215 H680 V252" marker-end="url(#arr)"/>
+  <text class="s" x="470" y="203">gate SiLU(z)</text>
+
+  <!-- x branch -->
+  <path class="wire" d="M140,325 H196" marker-end="url(#arr)"/><text class="l" x="160" y="316">x</text>
+  <rect class="box" x="198" y="300" width="124" height="50" rx="6"/>
+  <text class="t" x="260" y="316">conv1d</text><text class="s" x="260" y="337">causal, kernel {{conv}}</text>
+  <path class="wire" d="M322,325 H346" marker-end="url(#arr)"/>
+  <rect class="box" x="348" y="305" width="72" height="40" rx="6"/><text class="t" x="384" y="325">SiLU</text>
+  <path class="wire" d="M420,325 H456" marker-end="url(#arr)"/><text class="l" x="428" y="316">x̃</text>
+  <rect class="box" x="458" y="290" width="164" height="70" rx="6"/>
+  <text class="t" x="540" y="310">selective SSM</text>
+  <text class="s" x="540" y="331">Δ, B, C computed from x̃</text><text class="s" x="540" y="348">state size {{state}} per channel</text>
+  <path class="wire" d="M440,325 V392 H648 V343" marker-end="url(#arr)"/><text class="s" x="545" y="381">skip D ⊙ x̃</text>
+  <path class="wire" d="M622,325 H632" marker-end="url(#arr)"/>
+  <circle cx="648" cy="325" r="14" fill="#fff" stroke="#52514e" stroke-width="2"/><text class="t" x="648" y="326">+</text>
+  <path class="wire" d="M662,325 H680 V290" marker-end="url(#arr)"/>
+
+  <!-- gating and neurons -->
+  <circle cx="680" cy="271" r="17" fill="#fff" stroke="#52514e" stroke-width="2"/><text class="t" x="680" y="272">⊙</text>
+  <path class="wire" d="M697,271 H718" marker-end="url(#arr)"/>
+  <rect x="720" y="221" width="128" height="100" rx="10" fill="#e3eefb" stroke="#2a78d6" stroke-width="3.5"/>
+  <text class="t" x="784" y="248" style="fill:#2a78d6;font-weight:700;font-size:20px">neurons aᵢ</text>
+  <text class="s" x="784" y="274">{{d_inner}} per layer</text>
+  <text class="s" x="784" y="294">input of out_proj</text>
+  <text x="784" y="206" style="font-size:13px;fill:#2a78d6;text-anchor:middle;font-weight:600">hook site</text>
+  <path class="wire" d="M848,271 H868" marker-end="url(#arr)"/>
+  <rect class="box" x="870" y="246" width="110" height="50" rx="6"/>
+  <text class="t" x="925" y="263">out_proj</text><text class="s" x="925" y="284">column i = wᵢ</text>
+  <path class="wire" d="M925,246 V56" marker-end="url(#arr)"/>
+  <circle cx="925" cy="40" r="14" fill="#fff" stroke="#52514e" stroke-width="2"/><text class="t" x="925" y="41">+</text>
+
+  <!-- operations applied at the neuron site -->
+  <path d="M784,321 V338" stroke="#2a78d6" stroke-width="2" fill="none"/>
+  <rect x="700" y="340" width="82" height="24" rx="5" fill="#0b0b0b"/><text class="op" x="741" y="352">record</text>
+  <rect x="786" y="340" width="100" height="24" rx="5" fill="#2a78d6"/><text class="op" x="836" y="352">clamp / add</text>
+  <rect x="700" y="368" width="82" height="24" rx="5" fill="#eb6834"/><text class="op" x="741" y="380">zero</text>
+  <rect x="786" y="368" width="100" height="24" rx="5" fill="#1baf7a"/><text class="op" x="836" y="380">patch</text>
+
+  <!-- write side -->
+  <path d="M925,296 V478 H862" stroke="#2a78d6" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrb)"/>
+  <rect x="520" y="456" width="340" height="46" rx="8" fill="#fff" stroke="#2a78d6" stroke-width="1.5"/>
+  <text class="t" x="690" y="473" style="font-size:15px">write side: W_U (g ⊙ wᵢ) → vocabulary</text>
+  <text class="s" x="690" y="492">tokens the neuron promotes / suppresses</text>
+  <text x="20" y="470" style="font-size:14px;fill:#52514e">a = (SSM(x̃) + D ⊙ x̃) ⊙ SiLU(z)</text>
+  <text x="20" y="492" style="font-size:14px;fill:#52514e">adding δ to aᵢ = adding δ·wᵢ to the residual stream</text>
+</svg>

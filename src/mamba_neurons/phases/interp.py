@@ -9,11 +9,9 @@ Global context: labels are reused as the concept descriptions for steering; H1 t
 
 from __future__ import annotations
 
-import zlib
-
 import numpy as np
 
-from ..autointerp import detect, explain
+from ..autointerp import detect, detection_seed, explain
 from ..llm import LocalLLM
 from ..logging_utils import get_logger
 from ..metrics import bootstrap_diff_of_props, cluster_bootstrap_mean, fisher_greater, mannwhitney_greater, wilson
@@ -34,7 +32,7 @@ def phase_label(settings) -> None:
     for n, key in enumerate(todo, 1):
         pole = examples[key]
         explanation = explain(llm, pole)
-        det = detect(llm, explanation, pole, seed=zlib.crc32(key.encode()))  # per-pole deterministic shuffle
+        det = detect(llm, explanation, pole, seed=detection_seed(key))  # per-pole deterministic shuffle
         done[key] = {"unit": pole["unit"], "explanation": explanation, **det}
         log.info("[%d/%d] %s | BA=%.2f | %s", n, len(todo), key, det["balanced_accuracy"], explanation)
         if n % 10 == 0 or n == len(todo):

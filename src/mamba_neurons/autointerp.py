@@ -16,6 +16,8 @@ the steering candidates' label quality.
 
 from __future__ import annotations
 
+import zlib
+
 import numpy as np
 import torch
 
@@ -195,11 +197,25 @@ def explain(llm, pole: dict) -> str:
     return str(reply.get("explanation", "")).strip()
 
 
-def detect(llm, explanation: str, pole: dict, seed: int) -> dict:
-    """Balanced accuracy of `explanation` at telling held-out top snippets from random held-out snippets."""
+def detection_seed(key: str) -> int:
+    """Per-pole shuffle seed for `detect`: CRC32 of the pole key, stable across runs and platforms (stdlib zlib)."""
+    return zlib.crc32(key.encode())
+
+
+def detection_items(pole: dict, seed: int) -> list[tuple[dict, int]]:
+    """The held-out detection snippets in the order the LLM sees them, each paired with its truth (1 top, 0 random).
+
+    Local explanation: top snippets first, then random ones, then one seeded permutation, so the position of a snippet
+    in the prompt carries no signal. Global context: used by `detect` and by the README's ground-truth example.
+    """
     items = [(ex, 1) for ex in pole["detect_top"]] + [(ex, 0) for ex in pole["detect_random"]]
     order = np.random.default_rng(seed).permutation(len(items))  # shuffle so position carries no signal
-    items = [items[i] for i in order]
+    return [items[i] for i in order]
+
+
+def detect(llm, explanation: str, pole: dict, seed: int) -> dict:
+    """Balanced accuracy of `explanation` at telling held-out top snippets from random held-out snippets."""
+    items = detection_items(pole, seed)
     shown = "\n".join(f"Example {i + 1}: {plain(ex)}" for i, (ex, _) in enumerate(items))
     schema = {"type": "object", "required": ["answers"],
               "properties": {"answers": {"type": "array", "items": {"type": "integer", "enum": [0, 1]},
