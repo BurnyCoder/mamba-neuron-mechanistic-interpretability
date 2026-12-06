@@ -30,12 +30,13 @@
 | 12b | `truncation_survey` | GPU | screen poles | `results/truncation_survey.json` | Post-hoc context-truncation curves for all 39 screened poles, with early layers as the local control. |
 | 13 | `export` | – | all results | `site/data/` | Viewer data. |
 | 14 | `plots` | – | all results | `results/<model>/figures/*.png` | Figures for the README and paper. |
+| 14b | `readme` | – | all results, archived logs, `docs/templates/` | `README.md`, `docs/images/{architecture,summary_x,poster}.png` | Renders the summary images (Playwright) and README.md from its template, so every number in the README is read from `results/`; also refreshes the glossary table in `reports/all_experiments.md`. `tests/test_readme.py` fails if the committed README is stale. |
 | 15 | `hf` | – | all results | HF dataset `BurnyCoder/mamba-1.4b-neuron-atlas` | Parquet export (`neuron_stats`, `poles`, `steering`), dataset card, collection. |
 
 Helper scripts:
 - `scripts/compare_labelers.py`: labeller choice on smoke data.
 - `scripts/judge_validation.py`: Cohen's κ (with item-bootstrap CIs) against reference ratings made by Claude Code from item files without the answers.
-- `scripts/screenshot_viewer.py` and `scripts/dose_gif.py`: README images.
+- `scripts/screenshot_viewer.py` and `scripts/dose_gif.py`: the viewer screenshot and GIF in the README (they need the viewer served locally, so they are not part of the `readme` phase).
 - `scripts/build_paper.py`: Markdown → PDF.
 
 Logs: each invocation writes `logs/<timestamp>_<phases>.log`, with the same lines streamed to the terminal. Every LLM call goes in full to `logs/<timestamp>_<phases>_llm_calls.jsonl`.
