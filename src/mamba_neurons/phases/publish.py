@@ -1,6 +1,8 @@
-"""Publishing phases: viewer data export (site/data) and static figures (results/<model>/figures).
+"""Publishing phases: viewer data export (site/data), static figures (results/<model>/figures), the generated README
+with its summary images (docs/images), and the Hugging Face upload.
 
-Local explanation: both only read result files (tokenizer only, no GPU), so they can be re-run any time.
+Local explanation: export, plots and readme only read result files (tokenizer / config only, no GPU), so they can be
+re-run any time; `--phases plots,readme` regenerates every figure, image, table and number in README.md.
 Global context: site/ is deployed to GitHub Pages by .github/workflows/pages.yml; figures are embedded in README.md and
 reports/paper.md.
 """
@@ -44,7 +46,10 @@ def phase_plots(settings) -> None:
             plots.fig_dose_response(screens, [p["key"] for p in load_json(res / "confirm_plan_h2b.json")], out / "dose_response_h2b.png")
     for name in ("h2", "h2b"):
         if have(name):
-            plots.fig_h2(load_json(res / f"{name}.json")["results"], out / f"{name}_conditions.png")
+            confirm = load_json(res / f"{name}.json")
+            plots.fig_h2(confirm["results"], out / f"{name}_conditions.png")
+            if all("posthoc_audit" in r for r in confirm["results"].values()):  # judge-free counts exist after the audit
+                plots.fig_word_counts(confirm, out / f"word_counts_{name}.png")
     if have("h3_mechanism"):
         mech = load_json(res / "h3_mechanism.json")
         plots.fig_h3(mech, out / "h3_ablation.png")
@@ -52,6 +57,16 @@ def phase_plots(settings) -> None:
     if have("truncation_survey"):
         plots.fig_truncation_survey(load_json(res / "truncation_survey.json"), out / "truncation_survey.png")
     log.info("figures in %s: %s", out, sorted(p.name for p in out.glob("*.png")))
+
+
+def phase_readme(settings) -> None:
+    """Render the summary images (docs/images) and README.md from the result files, and refresh the glossary copies."""
+    from .. import readme, visuals  # lazy: readme imports phases.mechanism, which would make a cycle at package import
+
+    vals = readme.values(settings)
+    log.info("rendered %s", [str(p) for p in visuals.render_all(settings, vals)])
+    readme.write_readme(settings)
+    log.info("wrote %s and the glossary in %s", readme.README, readme.ALL_EXPERIMENTS)
 
 
 HF_CARD = """---

@@ -113,6 +113,32 @@ def fig_h2(h2: dict, path) -> None:
     _save(fig, path)
 
 
+def fig_word_counts(res: dict, path) -> None:
+    """Judge-free check: occurrences of each pole's target word per continuation, per condition.
+
+    Means with 95% prompt-cluster-bootstrap CIs (metrics.cluster_bootstrap_mean, clusters = prompts, which carry 2 seeds
+    each); gray dots are the stored per-null-neuron means (`posthoc_audit.word_count_null`). Post hoc (amendment 9).
+    """
+    from .metrics import cluster_bootstrap_mean, count_word  # same counting rule as the audit
+
+    order = ["unsteered", "prompting", "diffmean", "add", "clamp"]
+    fig, axes = plt.subplots(len(res["results"]), 1, figsize=(6.4, 2.3 * len(res["results"])), squeeze=False)
+    jitter = np.random.default_rng(0)
+    for ax, (key, r) in zip(axes[:, 0], res["results"].items()):
+        word, null = r["posthoc_audit"]["target_word"], r["posthoc_audit"]["word_count_null"]
+        for y, c in enumerate(order):
+            gens = [g for g in res["generations"] if g["key"] == key and g["condition"] == c]
+            m, lo, hi = cluster_bootstrap_mean([count_word(g["text"], word) for g in gens], [g["prompt_idx"] for g in gens])
+            ax.errorbar(m, y, xerr=[[m - lo], [hi - m]], fmt="o", color=BLUE if c == "clamp" else INK, markersize=6, capsize=3)
+        ax.scatter(null, len(order) + jitter.uniform(-0.15, 0.15, len(null)), color=GRAY, s=12)
+        ax.set_yticks(range(len(order) + 1), order + [f"{len(null)} random neurons"], fontsize=8)
+        ax.set_xlim(left=-0.05 * ax.get_xlim()[1])
+        ax.set_xlabel(f'occurrences of "{word}" per 40-token continuation', fontsize=9)
+        _, layer, neuron, _ = key.split(":")
+        ax.set_title(f"{layer} {neuron} · clamp {r['level']:g}× pole max", fontsize=9, loc="left")
+    _save(fig, path)
+
+
 def fig_h3(mech: dict, path) -> None:
     """Zero-ablation drop in log p(next token) at the pole's top firings: neuron vs 20 random same-layer neurons."""
     fig, ax = plt.subplots(figsize=(6, 0.9 + 0.7 * len(mech)))
