@@ -57,6 +57,15 @@ def test_values_match_results(vals):
     assert vals["n_neurons"] == f"{shape['neurons']['n_units']:,}"
     assert vals["kappa_fluency"] == f"{sv['fluency']['kappa']:.2f}"
     assert vals["tok_disc"] == "2,318,208"  # archived collect log, "Built 18111 windows (2318208 tokens)"
+    h2b_holm = [r["p_holm"] for r in _load("h2b")["results"].values()]
+    assert vals["h2b_holm"] == f"{max(h2b_holm):.2g}" == "0.037"  # 3 poles, each beating all 80 nulls: Holm(1/81) = 3/81
+
+
+def test_confirmation_prompt_sets_are_fresh():
+    """The README calls the H2 (set B) and H2b (set C) prompts fresh: no prompt is shared with each other or the screen."""
+    prompts = lambda *names: {g["prompt"] for n in names for g in _load(n)["generations"] if g.get("condition") != "prompting"}
+    a, b, c = prompts("screen", "screen_low"), prompts("h2"), prompts("h2b")
+    assert a and b and c and not (a & b) and not (a & c) and not (b & c)
 
 
 def test_examples_follow_the_stated_rule():
