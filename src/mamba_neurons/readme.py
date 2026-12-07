@@ -362,7 +362,7 @@ def run_matrix(v: dict[str, str], times: dict[str, tuple[float, str]]) -> str:
         ("H2", "pre-registered (plan frozen in amendment 6)", f"set B, {v['h2_prompts_text']} × {v['n_seeds']} seeds", "3 poles",
          f"unsteered, clamp, add, DiffMean, prompting; {v['null_n']}-neuron null × 10 prompts", f"{v['h2_gens']} generations",
          "HM vs null (Holm) + absolute fluency ≥ 1.0", ("confirm", "confirm_judge")),
-        ("H2b", "pre-registered after the sweep (amendment 7)", f"fresh set C, {v['h2b_prompts_text']} × {v['n_seeds']} seeds", "3 poles",
+        ("H2b", "pre-registered after the sweep (amendment 7)", f"set C, {v['h2b_prompts_text']} × {v['n_seeds']} seeds", "3 poles",
          "as H2, at 0.25–0.5× pole max", f"{v['h2b_gens']} generations", "HM vs null (Holm) + non-inferior fluency", ("confirm_h2b", "confirm_h2b_judge")),
         ("H3 + mechanism", "H3 pre-registered; rest exploratory", f"held-out, {N_POS} strongest firings per pole", "the 3 H2 poles",
          f"zero-ablation vs {v['h3_null_n']} random neurons; gate vs SSM factor; truncation; patching", "—", "Δ log p(next token)", ("mechanism",)),
@@ -471,7 +471,8 @@ def values(settings) -> dict[str, str]:
         odd = [f"{n_} for \"{w}\"" for w, n_ in n.items() if n_ != base]
         gens = [f"{n_ * len(seeds)} for \"{w}\"" for w, n_ in n.items() if n_ != base]
         tag = stage.lower()
-        v[f"{tag}_prompts_text"] = f"{base} prompts" + (f" ({', '.join(odd)})" if odd else "")
+        # "fresh": sets B and C share no prompt with each other or with set A (tests/test_readme.py checks this)
+        v[f"{tag}_prompts_text"] = f"{base} fresh prompts" + (f" ({', '.join(odd)})" if odd else "")
         v[f"{tag}_gens_text"] = f"{base * len(seeds)} generations" + (f" ({', '.join(gens)})" if gens else "")
         v[f"{tag}_holm"] = pfmt(max(r["p_holm"] for r in res_["results"].values() if r["p_holm"] < 0.05))
     r2 = {word(r): r for r in h2["results"].values()}
